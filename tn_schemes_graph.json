@@ -1,0 +1,48 @@
+{
+  "entities": [
+    {
+      "name": "Integrated Scheme for Oilseeds, Oilpalm and Maize (ISOPOM)",
+      "type": "SCHEME"
+    },
+    {
+      "name": "Seed Multiplication Scheme of Paddy, Millets, Pulses, Oilseeds and Cotton",
+      "type": "SCHEME"
+    },
+    {
+      "name": "NEF scheme",
+      "type": "SCHEME"
+    },
+    {
+      "name": "TIIC",
+      "type": "DEPARTMENT"
+    },
+    {
+      "name": "Micro/Small Enterprises Funding Scheme",
+      "type": "SCHEME"
+    },
+    {
+      "name": "Technology upgradation / modernisation schemes",
+      "type": "SCHEME"
+    },
+    {
+      "name": "Skill Development Training Schemes",
+      "type": "SCHEME"
+    },
+    {
+      "name": "Skill Upgradation Training Schemes",
+      "type": "SCHEME"
+    }
+  ],
+  "relations": [
+    {
+      "source": "NEF scheme",
+      "relation": "ADMINISTERED_BY",
+      "target": "TIIC"
+    },
+    {
+      "source": "NEF scheme",
+      "relation": "HAS_SUBSIDY",
+      "target": "Micro/Small Enterprises Funding Scheme"
+    }
+  ]
+}

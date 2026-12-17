@@ -1,0 +1,183 @@
+{
+  "name": "ETL AI AUTOMATION",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "File upload",
+        "formDescription": "Upload the student data\n",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "File upload",
+              "fieldType": "file"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c9c3e444-bbd3-4950-9587-a36e77548989",
+      "name": "CSV UPLOAD",
+      "webhookId": "e886855a-20e6-47e4-aa16-43620d1e7663"
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "File_upload",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "644c1fd3-9850-41d7-8c26-2c7dd296e720",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Clean and validate the following student records using these exact rules:\n1. Trim leading/trailing whitespace and collapse multiple internal spaces to a single space on all fields.\n2. Fix capitalization:\n   - student_id: UPPERCASE\n   - name, city: Title Case\n   - email: lowercase\n   - course: Title Case (keep standard acronyms uppercase, e.g., AI, SQL, AWS)\n3. Normalize phone numbers (digits only) and enrolled_date (YYYY-MM-DD). Keep fee_paid as a clean numeric value (or Yes/No if boolean text is provided).\n4. Validate email and phone without guessing or fabricating fixes:\n   - email: must match a valid format (username@domain.tld with no spaces and a proper domain extension such as .com, .in, .org). If valid, set email_valid to true; if invalid, set email to \"\" and email_valid to false.\n   - phone: strip all non-digit characters first. The number must be exactly 10 digits or 12 digits (e.g., with a country code like 91). If valid, keep the digits and set phone_valid to true; if it is not 10 or 12 digits, set phone to \"\" and phone_valid to false.\n   - validation_issues: an array listing any problems found (e.g., [\"invalid_email\", \"invalid_phone\"]), or [] if valid.\n5. Remove duplicate students (match by student_id or lowercase email). Keep the most complete/recent record if duplicates differ.\n6. Do not invent or fabricate missing values; leave unknown fields as null or \"\".\n\nReturn raw JSON only. Do NOT include markdown code fences (```json or ```), explanations, or extra text.\nReturn a valid JSON array using the exact lowercase keys:\nstudent_id, name, email, phone, course, fee_paid, city, enrolled_date, email_valid, phone_valid, validation_issues\nReturn raw JSON only. Do NOT include markdown code fences\n\nInput records:\n{{ JSON.stringify($json) }}\n",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "94ee43dd-9d02-49c6-b283-c966db621e04",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        384,
+        208
+      ],
+      "id": "6ce2c4b1-4e7c-4b72-9f9f-5a887ad60c38",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "QhQwL8I7AmQ1ykhQ",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Helpers for cleaning\nconst cleanSpaces = (val) =>\n  typeof val === 'string' ? val.trim().replace(/\\s+/g, ' ') : val ?? '';\n\nconst toTitleCase = (str) =>\n  cleanSpaces(str)\n    .toLowerCase()\n    .replace(/\\b\\w/g, (char) => char.toUpperCase());\n\nconst normalizeCourse = (str) => {\n  const acronyms = ['AI', 'ML', 'SQL', 'AWS', 'NLP', 'API', 'HTML', 'CSS', 'UI', 'UX'];\n  return toTitleCase(str)\n    .split(' ')\n    .map((word) => (acronyms.includes(word.toUpperCase()) ? word.toUpperCase() : word))\n    .join(' ');\n};\n\nconst extractJson = (raw) => {\n  if (typeof raw !== 'string') return raw;\n  const cleaned = raw\n    .trim()\n    .replace(/^```(?:json)?\\s*/i, '')\n    .replace(/\\s*```$/, '')\n    .trim();\n  return JSON.parse(cleaned);\n};\n\n// Validation helpers\nconst isValidEmail = (email) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email);\n\nconst validatePhone = (raw) => {\n  const digits = String(raw ?? '').replace(/\\D/g, '');\n  if (/^\\d{10}$/.test(digits)) {\n    return { phone: digits, valid: true };\n  }\n  return { phone: '', valid: false };\n};\n\n// Deduplication trackers\nconst seenIds = new Set();\nconst seenEmails = new Set();\nconst results = [];\n\nfor (const item of $input.all()) {\n  const rawField = item.json.text ?? item.json.output ?? item.json;\n  let parsed;\n\n  try {\n    parsed = extractJson(rawField);\n  } catch (err) {\n    continue;\n  }\n\n  const records = Array.isArray(parsed) ? parsed : [parsed];\n\n  for (const row of records) {\n    const studentId = cleanSpaces(String(row.student_id ?? '')).toUpperCase();\n    const email = cleanSpaces(String(row.email ?? '')).toLowerCase();\n\n    // Skip duplicates (matching either student_id or email)\n    if (\n      (studentId && seenIds.has(studentId)) ||\n      (email && seenEmails.has(email))\n    ) {\n      continue;\n    }\n\n    if (studentId) seenIds.add(studentId);\n    if (email) seenEmails.add(email);\n\n    const { phone, valid: phoneValid } = validatePhone(row.phone);\n    const enrolledDate = row.enrolled_date ? cleanSpaces(String(row.enrolled_date)) : '';\n    const emailValid = isValidEmail(email);\n\n    const issueSet = new Set(\n      Array.isArray(row.validation_issues) ? row.validation_issues : []\n    );\n    if (!emailValid) issueSet.add('invalid_email');\n    if (!phoneValid) issueSet.add('invalid_phone');\n    if (!enrolledDate) issueSet.add('invalid_enrolled_date');\n\n    results.push({\n      json: {\n        student_id: studentId,\n        name: toTitleCase(row.name),\n        email: email,\n        phone: phone, // \"\" if not strictly 10 digits\n        course: normalizeCourse(row.course),\n        fee_paid: toTitleCase(String(row.fee_paid ?? '')),\n        city: toTitleCase(row.city),\n        enrolled_date: enrolledDate,\n        email_valid: emailValid,\n        phone_valid: phoneValid,\n        validation_issues: Array.from(issueSet).join(', '),\n      },\n    });\n  }\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "90ee181f-5229-4b9a-8d86-502f029449ed",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "b4037e0a-88d3-4b6d-b796-7a93d8682744",
+      "name": "Convert to File"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "CSV UPLOAD": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "95658cf2-f90d-41c3-9e53-b63861e642de",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ab35536e3276c95175e0969f4080423925663c936b6680bb182e0db4d460917c"
+  },
+  "nodeGroups": [],
+  "id": "JahAdZ23j3pgbQrc",
+  "tags": []
+}

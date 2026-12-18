@@ -1,0 +1,159 @@
+{
+  "name": "Email automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6227d2cd-3121-46c8-a93a-a7c8414aee74",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "14OVKz__F1OMeLZVDFeGb5hOQAyENTKiGd_AYeUaLZ0Q",
+          "mode": "list",
+          "cachedResultName": "Email automation ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14OVKz__F1OMeLZVDFeGb5hOQAyENTKiGd_AYeUaLZ0Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14OVKz__F1OMeLZVDFeGb5hOQAyENTKiGd_AYeUaLZ0Q/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "ba1b3ada-3a3f-47e3-958f-45b1b8eb2619",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sHdQJ5HTlQhNy4GW",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0405406-31f0-45da-828c-881046dfe9f9",
+              "name": "Name",
+              "value": "={{ $json.Email.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "cb818503-37e6-40ea-960a-652632b37d79",
+              "name": "Subject",
+              "value": "=Course Update for {{ $json.Name }}: {{ $json.Course }}",
+              "type": "string"
+            },
+            {
+              "id": "a4b03966-b331-4306-8065-9c38b1c9c109",
+              "name": "Body",
+              "value": "=Hi {{ $json.Name }},  Here is the latest update on your enrollment:  Course: {{ $json.Course }} Current Status: {{ $json.Status }}  Let us know if you have any questions!  Best regards, Your Team",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        464,
+        0
+      ],
+      "id": "83030d0a-1a47-4fe3-b78c-ab298e76ddb5",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Name }}",
+        "subject": "={{ $json.Subject }}",
+        "emailType": "text",
+        "message": "={{ $json.Body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        688,
+        0
+      ],
+      "id": "8260c1c5-5bfe-43fd-9e0c-b5e24d115c07",
+      "name": "Send a message",
+      "webhookId": "fc7951e1-2aa7-4c75-85e6-e8e9715b1148",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "3WEVnpQ6x0ZvyTKs",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e72acaf3-a9d2-463a-a68d-91f8dd8dbbd9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ab35536e3276c95175e0969f4080423925663c936b6680bb182e0db4d460917c"
+  },
+  "nodeGroups": [],
+  "id": "AHVNNkdRLxHVv4Fa",
+  "tags": []
+}

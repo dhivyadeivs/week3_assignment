@@ -64,7 +64,7 @@
             {
               "id": "a4b03966-b331-4306-8065-9c38b1c9c109",
               "name": "Body",
-              "value": "=Hi {{ $json.Name }},  Here is the latest update on your enrollment:  Course: {{ $json.Course }} Current Status: {{ $json.Status }}  Let us know if you have any questions!  Best regards, Your Team",
+              "value": "=Hi {{ $json.Name }},  \nHere is the latest update on your enrollment:  \nCourse: {{ $json.Course }}\nCurrent Status: {{ $json.Status }} \nLet us know if you have any questions!  \nBest regards, \nYour Team",
               "type": "string"
             }
           ]
@@ -146,9 +146,10 @@
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "availableInMCP": true
   },
-  "versionId": "e72acaf3-a9d2-463a-a68d-91f8dd8dbbd9",
+  "versionId": "c6ac6972-c8d5-4593-94c8-ba72824c8832",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ab35536e3276c95175e0969f4080423925663c936b6680bb182e0db4d460917c"
